@@ -91,6 +91,26 @@
     'Kocie uszy':'Cat ears','Fez':'Fez','Czapka Mikołaja':'Santa hat','Czapka kucharska':'Chef hat','Kapelusz pirata':'Pirate hat','Sombrero':'Sombrero','Hełm wikinga':'Viking helmet',
     'Cylinder':'Top hat','Kapelusz czarodzieja':'Wizard hat','Korona':'Crown',
     'Cienkie wąsy':'Pencil mustache','Zarost 3-dniowy':'Stubble','Baki':'Sideburns','Wąsy kręcone':'Handlebar mustache','Wąsy morsa':'Walrus mustache',
+    'Mała kozia bródka':'Small goatee','Pasek przy szczęce':'Chin strap','Wąsy podkowa':'Horseshoe mustache','Grube bokobrody':'Mutton chops','Kotwica':'Anchor beard',
+    // ---- zapis gry / reset konta (ustawienia) ----
+    'Twój zapis gry':'Your save file','💾 POBIERZ SAVE':'💾 DOWNLOAD SAVE','📂 WCZYTAJ SAVE':'📂 LOAD SAVE',
+    '"Wczytaj save" nadpisuje cały postęp na koncie, na którym jesteś obecnie zalogowany, plikiem wyeksportowanym wcześniej przyciskiem "Pobierz save" (np. po utracie dostępu do starego konta Google).':
+      '"Load save" overwrites all progress on the account you are currently logged into with a file exported earlier using the "Download save" button (e.g. after losing access to an old Google account).',
+    'Reset konta':'Account reset','🗑️ ZRESETUJ KONTO':'🗑️ RESET ACCOUNT',
+    'Kasuje CAŁY postęp na obecnym koncie: monety, skiny, trailsy, czapki, zarost, okulary, odblokowane poziomy, poziom gracza/XP, zadania i osiągnięcia. Zostają tylko nazwa gracza i ustawienia dźwięku/grafiki. Tej operacji nie da się cofnąć - warto najpierw pobrać save.':
+      'Deletes ALL progress on the current account: coins, skins, trails, hats, facial hair, glasses, unlocked levels, player level/XP, quests and achievements. Only your player name and sound/graphics settings remain. This cannot be undone - it\'s worth downloading a save first.',
+    'Zaloguj się, żeby pobrać swój zapis.':'Log in to download your save.',
+    'Zaloguj się na konto, na które chcesz wczytać zapis.':'Log in to the account you want to load the save into.',
+    'To nie wygląda na poprawny plik zapisu (błędny JSON).':'This doesn\'t look like a valid save file (invalid JSON).',
+    'To nie wygląda na plik zapisu z tej gry.':'This doesn\'t look like a save file from this game.',
+    'Ten plik pochodzi ze starszej wersji eksportu i nie ma podpisu bezpieczeństwa - pobierz zapis ponownie przyciskiem "POBIERZ SAVE" (z konta, z którego chcesz go przywrócić) i spróbuj z nowym plikiem.':
+      'This file is from an older export version and has no security signature - download the save again with the "DOWNLOAD SAVE" button (from the account you want to restore it from) and try with the new file.',
+    'Ten plik został zmodyfikowany albo nie jest prawdziwym eksportem z tej gry - import odrzucony.':'This file has been modified or is not a genuine export from this game - import rejected.',
+    'Wczytano zapis! Strona zaraz się odświeży.':'Save loaded! The page will reload shortly.',
+    'Zaloguj się, żeby zresetować konto.':'Log in to reset your account.',
+    'Aby potwierdzić, wpisz dokładnie: RESET':'To confirm, type exactly: RESET',
+    'Nie zgadza się - reset anulowany.':'Doesn\'t match - reset cancelled.',
+    'Konto zresetowane. Strona zaraz się odświeży.':'Account reset. The page will reload shortly.',
     'Długa broda':'Long beard','Broda Mikołaja':'Santa beard',
     'Wąsy (domyślne)':'Mustache (default)','Gładko ogolony':'Clean shaven','Broda':'Beard','Kozia bródka':'Goatee',
     // ---- nazwy poziomow ----
@@ -191,11 +211,20 @@
     [/^✅ Zapisano poprawkę do wbudowanego poziomu (\d+)! Zmiana obowiązuje od razu dla wszystkich graczy\.$/,
       '✅ Fix saved to built-in level $1! The change applies to all players immediately.'],
     [/^⚠ Masz już maksymalną liczbę poziomów \((\d+)\/(\d+)\)\. Usuń jakiś w "MOJE POZIOMY", żeby zapisać nowy\.$/,
-      '⚠ You already have the maximum number of levels ($1/$2). Delete one in "MY LEVELS" to save a new one.']
+      '⚠ You already have the maximum number of levels ($1/$2). Delete one in "MY LEVELS" to save a new one.'],
+    [/^Nie udało się pobrać zapisu: ([\s\S]*)$/, 'Failed to download save: $1'],
+    [/^Nie udało się wczytać zapisu: ([\s\S]*)$/, 'Failed to load save: $1'],
+    [/^Nie udało się zresetować konta: ([\s\S]*)$/, 'Failed to reset account: $1'],
+    [/^To NADPISZE cały obecny postęp na tym koncie \(([\s\S]*?)\) danymi z pliku \(zapisanego z konta: ([\s\S]*?)\)\.\n\nTej operacji nie da się cofnąć\. Kontynuować\?$/,
+      'This will OVERWRITE all current progress on this account ($1) with data from the file (saved from account: $2).\n\nThis cannot be undone. Continue?'],
+    [/^To NADPISZE cały obecny postęp na tym koncie \(([\s\S]*?)\) danymi z pliku\.\n\nTej operacji nie da się cofnąć\. Kontynuować\?$/,
+      'This will OVERWRITE all current progress on this account ($1) with data from the file.\n\nThis cannot be undone. Continue?'],
+    [/^Zresetować konto \(([\s\S]*?)\)\?\n\nSkasujesz CAŁY postęp: monety, skiny, trailsy, czapki, zarost, okulary, odblokowane poziomy, poziom gracza\/XP, zadania i osiągnięcia\. Zostanie tylko nazwa gracza i ustawienia\.\n\nZanim potwierdzisz, rozważ pobranie save \(przycisk "POBIERZ SAVE"\) - tej operacji nie da się cofnąć\.$/,
+      'Reset account ($1)?\n\nThis will delete ALL progress: coins, skins, trails, hats, facial hair, glasses, unlocked levels, player level/XP, quests and achievements. Only your player name and settings will remain.\n\nBefore confirming, consider downloading a save (the "DOWNLOAD SAVE" button) - this cannot be undone.']
   ];
   PATTERNS = PATTERNS.map(function(p){ return [new RegExp(nf(p[0].source), p[0].flags), p[1]]; });
   // "Własny: X", "3 - X", "3. X" -> tlumaczy tylko nazwe poziomu X
-  var NAME_RULES = [ /^(Własny: )(.+)$/, /^(\d+ - )(.+)$/, /^(\d+\. )(.+)$/ ];
+  var NAME_RULES = [ /^(Własny: )(.+)$/, /^(\d+ - )(.+)$/, /^(\d+\. )(.+)$/, /^(🥇 |🥈 |🥉 )(.+)$/ ];
   var NAME_PREFIX = { 'Własny: ': 'Custom: ' };
 
   var lang = 'en';
