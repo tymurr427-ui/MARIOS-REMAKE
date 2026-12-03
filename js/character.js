@@ -16,8 +16,11 @@
     };
   }
 
-  function drawCharacterSprite(targetCtx, c, bob, airborne, flat, shine, sparkle, facialHair, hatStyle, glasses, blinking){
+  function drawCharacterSprite(targetCtx, c, bob, airborne, flat, shine, sparkle, facialHair, hatStyle, glasses, blinking, stride){
     const tctx = targetCtx;
+    // ---- krok: przesuniecie nog/rak w przod-tyl (nie tylko w gore-dol jak samo "bob") ----
+    // stride=0 w statycznych podgladach (sklep/menu) - wtedy zachowanie identyczne jak wczesniej.
+    const legSwing = stride || 0;
     // ---- cien pod stopami ----
     if(!flat){
       tctx.fillStyle = 'rgba(0,0,0,.22)';
@@ -49,13 +52,13 @@
         shoeGrad.addColorStop(0,'#a9713a'); shoeGrad.addColorStop(1,'#6b4118');
         tctx.fillStyle = shoeGrad;
       }
-      tctx.beginPath(); tctx.ellipse(12, 52+bob, 9, 6, 0, 0, Math.PI*2); tctx.fill();
-      tctx.beginPath(); tctx.ellipse(28, 52-bob, 9, 6, 0, 0, Math.PI*2); tctx.fill();
+      tctx.beginPath(); tctx.ellipse(12-legSwing, 52+bob, 9, 6, 0, 0, Math.PI*2); tctx.fill();
+      tctx.beginPath(); tctx.ellipse(28+legSwing, 52-bob, 9, 6, 0, 0, Math.PI*2); tctx.fill();
 
       // ---- nogi (overall) ----
       tctx.fillStyle = flat ? c.overalls : shade(c.overalls, -18);
-      roundRectOn(tctx, 6, 38, 12, 16+bob, 4); tctx.fill();
-      roundRectOn(tctx, 22, 38, 12, 16-bob, 4); tctx.fill();
+      roundRectOn(tctx, 6-legSwing, 38, 12, 16+bob, 4); tctx.fill();
+      roundRectOn(tctx, 22+legSwing, 38, 12, 16-bob, 4); tctx.fill();
     }
 
     // ---- tulow / kombinezon ----
@@ -112,8 +115,8 @@
         sleeveGrad.addColorStop(1, shade(c.shirt,-10));
         tctx.fillStyle = sleeveGrad;
       }
-      roundRectOn(tctx, -3, 17, 10, 20, 5); tctx.fill();
-      roundRectOn(tctx, 33, 17, 10, 20, 5); tctx.fill();
+      roundRectOn(tctx, -3+legSwing, 17, 10, 20, 5); tctx.fill();
+      roundRectOn(tctx, 33-legSwing, 17, 10, 20, 5); tctx.fill();
 
       // rekawiczki
       if(flat){ tctx.fillStyle = '#e8e8e8'; }
@@ -122,8 +125,10 @@
         gloveGrad.addColorStop(0,'#ffffff'); gloveGrad.addColorStop(1,'#d8d8d8');
         tctx.fillStyle = gloveGrad;
       }
-      tctx.beginPath(); tctx.arc(2, 36-bob*1.5, 6.5, 0, Math.PI*2); tctx.fill();
-      tctx.beginPath(); tctx.arc(38, 36+bob*1.5, 6.5, 0, Math.PI*2); tctx.fill();
+      // rece wymachuja NA PRZECIWFAZIE do nogi po tej samej stronie (noga w przod = reka w tyl - jak przy
+      // normalnym chodzeniu/bieganiu), nie tylko w gore-dol jak dawniej (bob*1.5).
+      tctx.beginPath(); tctx.arc(2+legSwing, 36-bob*1.5, 6.5, 0, Math.PI*2); tctx.fill();
+      tctx.beginPath(); tctx.arc(38-legSwing, 36+bob*1.5, 6.5, 0, Math.PI*2); tctx.fill();
     }
 
     // ---- koszula pod szyja ----
@@ -756,9 +761,16 @@
       ctx.shadowBlur = airborne && gfxQuality>=3 ? 22 : 10;
       ctx.shadowOffsetY = 3;
     }
+    // ---- krok: nogi/rece naprawde wysuwaja sie w przod-tyl (nie tylko bujaja w gore-dol) ----
+    // amplituda wieksza w biegu (running) niz w zwyklym chodzie, a w ogole 0 gdy stoi w miejscu
+    // (wtedy animT sie nie rusza - patrz game.js: animT += |vx|*0.22).
+    const legSwing = (player.onGround && Math.abs(player.vx) > 0.3) ? Math.sin(player.animT) * (running ? 7 : 4) : 0;
+    // lekkie pochylenie calej sylwetki w kierunku biegu - typowe dla biegu, nie dla zwyklego chodu
+    const runLean = running ? 0.09 : 0;
     ctx.translate(px + player.w/2, py + 28*scale);
     ctx.scale(player.facing*scale*stretchX, scale*stretchY);
+    ctx.rotate(runLean);
     ctx.translate(-20, -28);
-    drawCharacterSprite(ctx, c, bob, airborne, flat, shine, sparkle, state.equippedFacialHair, state.equippedHatStyle, state.equippedGlasses, blinking);
+    drawCharacterSprite(ctx, c, bob, airborne, flat, shine, sparkle, state.equippedFacialHair, state.equippedHatStyle, state.equippedGlasses, blinking, legSwing);
     ctx.restore();
   }
