@@ -56,9 +56,13 @@
       tctx.beginPath(); tctx.ellipse(28+legSwing, 52-bob, 9, 6, 0, 0, Math.PI*2); tctx.fill();
 
       // ---- nogi (overall) ----
+      // Udo przy biodrze zostaje NIERUCHOME (trzyma noge przy tulowiu) - rusza sie tylko
+      // podudzie+stopa (od kolana w dol), inaczej noga wizualnie odrywa sie od ciala w biodrze.
       tctx.fillStyle = flat ? c.overalls : shade(c.overalls, -18);
-      roundRectOn(tctx, 6-legSwing, 38, 12, 16+bob, 4); tctx.fill();
-      roundRectOn(tctx, 22+legSwing, 38, 12, 16-bob, 4); tctx.fill();
+      roundRectOn(tctx, 6, 38, 12, 8, 4); tctx.fill();
+      roundRectOn(tctx, 22, 38, 12, 8, 4); tctx.fill();
+      roundRectOn(tctx, 6-legSwing, 44, 12, 10+bob, 4); tctx.fill();
+      roundRectOn(tctx, 22+legSwing, 44, 12, 10-bob, 4); tctx.fill();
     }
 
     // ---- tulow / kombinezon ----
@@ -115,8 +119,12 @@
         sleeveGrad.addColorStop(1, shade(c.shirt,-10));
         tctx.fillStyle = sleeveGrad;
       }
-      roundRectOn(tctx, -3+legSwing, 17, 10, 20, 5); tctx.fill();
-      roundRectOn(tctx, 33-legSwing, 17, 10, 20, 5); tctx.fill();
+      // Ramie przy barku zostaje NIERUCHOME (trzyma reke przy tulowiu) - rusza sie tylko
+      // przedramie (od lokcia w dol, razem z rekawiczka nizej), inaczej reka odrywa sie od pleców.
+      roundRectOn(tctx, -3, 17, 10, 8, 5); tctx.fill();
+      roundRectOn(tctx, 33, 17, 10, 8, 5); tctx.fill();
+      roundRectOn(tctx, -3+legSwing, 23, 10, 14, 5); tctx.fill();
+      roundRectOn(tctx, 33-legSwing, 23, 10, 14, 5); tctx.fill();
 
       // rekawiczki
       if(flat){ tctx.fillStyle = '#e8e8e8'; }
