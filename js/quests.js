@@ -181,7 +181,7 @@
 
   // ---------- DANE ----------
   function defaultQuests(){
-    return { xp:0, day:'', daily:{ prog:{}, claimed:{}, bonus:false }, permClaimed:{}, lvlClaimed:{}, ach:{}, achXp:{},
+    return { xp:0, day:'', daily:{ prog:{}, claimed:{}, bonus:false }, permClaimed:{}, permXp:{}, lvlClaimed:{}, ach:{}, achXp:{},
              c:{ levelsCompleted:0, beatGame:0, jumps:0, runSec:0, dailyAllDone:0, dailyClaimed:0, questsClaimed:0, noHitWins:0,
                  bounces:0, teleports:0, checkpoints:0, buys:0, shieldUses:0, attempts:0, levelsCreated:0, bossNoHitWins:0, fastFinishes:0,
                  visitShop:0, visitRanking:0, visitStats:0, visitEditor:0, visitMyLevels:0,
@@ -197,7 +197,7 @@
       d.daily.claimed = Object.assign({}, raw.daily.claimed);
       d.daily.bonus = !!raw.daily.bonus;
     }
-    ['permClaimed', 'lvlClaimed', 'ach', 'achXp'].forEach(k => { if(raw[k] && typeof raw[k] === 'object') d[k] = Object.assign({}, raw[k]); });
+    ['permClaimed', 'permXp', 'lvlClaimed', 'ach', 'achXp'].forEach(k => { if(raw[k] && typeof raw[k] === 'object') d[k] = Object.assign({}, raw[k]); });
     if(raw.c && typeof raw.c === 'object') Object.keys(d.c).forEach(k => { d.c[k] = Math.max(0, Math.floor(Number(raw.c[k]) || 0)); });
     return d;
   }
@@ -300,9 +300,27 @@
     if(changed) saveProfile();
     return changed;
   }
+  // Dociaga brakujace XP za zadania STALE, ktore gracz juz odebral (permClaimed) zanim zadania
+  // zaczely wyplacac XP albo zanim ktores z nich dostalo/zmienilo wartosc XP - ten sam mechanizm
+  // co achXp dla osiagniec. Zadania DZIENNE nie potrzebuja tego (resetuja sie codziennie, wiec
+  // kazde kolejne odebranie juz samo wyplaci aktualne XP).
+  function catchUpPermQuestXp(){
+    const q = state.quests;
+    let changed = false;
+    PERM_QUESTS.forEach(d => {
+      if(q.permClaimed[d.id] && !q.permXp[d.id]){
+        q.permXp[d.id] = true;
+        addXp(d.xp);
+        changed = true;
+      }
+    });
+    if(changed) saveProfile();
+    return changed;
+  }
   function questsAfterLoad(){
     ensureToday();
     checkAchievements(true);   // wsteczne odblokowanie bez wyskakujacych powiadomien
+    catchUpPermQuestXp();      // wsteczne doplacenie XP za juz odebrane zadania stale
     updateCorner();
   }
 
@@ -326,6 +344,7 @@
     const q = state.quests, d = PERM_QUESTS.find(x => x.id === id);
     if(!d || q.permClaimed[id] || permProgress(d) < d.target) return;
     q.permClaimed[id] = true;
+    q.permXp[id] = true;
     q.c.questsClaimed++;
     addXp(d.xp);
     afterClaim();
