@@ -296,12 +296,18 @@
     const noSun = (editorBg==='space' || editorBg==='underwater');
     const isDarkBiome = (editorBg==='night' || editorBg==='volcano' || editorBg==='aurora' || editorBg==='cave' || editorBg==='space');
 
-    // gwiazdki (jak w grze: night/volcano/aurora/cave/space) - inaczej te biomy wygladaja jak dzien
+    // gwiazdki (jak w grze: night/volcano/aurora/cave/space) - inaczej te biomy wygladaly jak dzien.
+    // Uwaga: formula z gry (i*137 % W, i*71 % H) przy MALYCH wymiarach canvasu edytora (1100x380)
+    // wpadala w rezonans - co 8 gwiazdek wracala niemal w to samo miejsce, tworzac ciasne, nachodzace
+    // na siebie skupiska ktore na statycznym podgladzie wygladaly jak kreski/rysy zamiast punktow.
+    // (Proba naprawy przez i*phi mod 1 tez nie zadzialala - x i y byly wtedy wspolliniowe (0.618+0.382=1),
+    // wiec gwiazdki znow ukladaly sie w linie). Hash sinusowy daje dwie niezalezne, naprawde rozrzucone wspolrzedne.
+    function editorStarHash(n){ const x = Math.sin(n)*43758.5453123; return x - Math.floor(x); }
     if(isDarkBiome){
       editorCtx.fillStyle = 'rgba(255,255,255,.75)';
       for(let i=0;i<40;i++){
-        const sx = (i*137) % editorCanvas.width;
-        const sy = (i*71) % (editorCanvas.height*0.5);
+        const sx = editorStarHash(i*12.9898 + 4.1414) * editorCanvas.width;
+        const sy = editorStarHash(i*78.233 + 1.7321) * (editorCanvas.height*0.5);
         editorCtx.fillRect(sx, sy, 2*editorScale, 2*editorScale);
       }
     }
