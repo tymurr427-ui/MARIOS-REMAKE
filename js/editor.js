@@ -292,38 +292,136 @@
     editorCtx.fillStyle = grad;
     editorCtx.fillRect(0,0,editorCanvas.width, editorCanvas.height);
 
-    // słońce (odpowiednik aureoli w grze, tylko dla orientacji wizualnej)
-    editorCtx.save();
-    editorCtx.globalAlpha = 0.5;
-    editorCtx.fillStyle = c.sun || '#fff7c2';
-    editorCtx.beginPath();
-    editorCtx.arc(editorCanvas.width*0.86, editorCanvas.height*0.13, 36, 0, Math.PI*2);
-    editorCtx.fill();
-    editorCtx.restore();
+    const editorBg = document.getElementById('editorBgSelect').value;
+    const noSun = (editorBg==='space' || editorBg==='underwater');
+    const isDarkBiome = (editorBg==='night' || editorBg==='volcano' || editorBg==='aurora' || editorBg==='cave' || editorBg==='space');
 
-    // chmury (statyczne, rozlozone wg scrolla — tak jak w grze, tylko bez animacji bujania)
-    editorCtx.fillStyle = 'rgba(255,255,255,.9)';
-    const cloudW = 300*editorScale;
-    const cloudOffset = ((editorScrollX*0.3*editorScale) % cloudW + cloudW) % cloudW;
-    let cloudI = 0;
-    for(let cx = -cloudOffset - cloudW; cx < editorCanvas.width + cloudW; cx += cloudW){
-      const cy = editorCanvas.height*0.15 + (cloudI % 2) * 30*editorScale;
+    // gwiazdki (jak w grze: night/volcano/aurora/cave/space) - inaczej te biomy wygladaja jak dzien
+    if(isDarkBiome){
+      editorCtx.fillStyle = 'rgba(255,255,255,.75)';
+      for(let i=0;i<40;i++){
+        const sx = (i*137) % editorCanvas.width;
+        const sy = (i*71) % (editorCanvas.height*0.5);
+        editorCtx.fillRect(sx, sy, 2*editorScale, 2*editorScale);
+      }
+    }
+    // zorza polarna (tylko biom 'aurora')
+    if(editorBg==='aurora'){
+      editorCtx.save();
+      editorCtx.globalAlpha = 0.25;
+      for(let band=0; band<2; band++){
+        editorCtx.beginPath();
+        const baseY = (60 + band*50)*editorScale;
+        editorCtx.moveTo(0, baseY);
+        for(let bx=0; bx<=editorCanvas.width; bx+=40*editorScale) editorCtx.lineTo(bx, baseY + Math.sin(bx*0.02+band)*22*editorScale);
+        editorCtx.lineTo(editorCanvas.width, baseY+90*editorScale); editorCtx.lineTo(0, baseY+90*editorScale);
+        editorCtx.closePath();
+        editorCtx.fillStyle = band===0 ? '#3dffb0' : '#8a5cff';
+        editorCtx.fill();
+      }
+      editorCtx.restore();
+    }
+
+    // słońce (odpowiednik aureoli w grze, tylko dla orientacji wizualnej) - pomijane w kosmosie/pod woda, tak jak w grze
+    if(!noSun){
+      editorCtx.save();
+      editorCtx.globalAlpha = 0.5;
+      editorCtx.fillStyle = c.sun || '#fff7c2';
       editorCtx.beginPath();
-      editorCtx.arc(cx, cy, 18*editorScale, 0, Math.PI*2);
-      editorCtx.arc(cx+20*editorScale, cy-8*editorScale, 14*editorScale, 0, Math.PI*2);
-      editorCtx.arc(cx+36*editorScale, cy, 18*editorScale, 0, Math.PI*2);
+      editorCtx.arc(editorCanvas.width*0.86, editorCanvas.height*0.13, 36, 0, Math.PI*2);
       editorCtx.fill();
-      cloudI++;
+      editorCtx.restore();
     }
 
     // dekoracyjne tlo zalezne od biomu (gory/drzewa/palmy/itp. - tak jak w grze, nie maja zwiazku z realnym gruntem)
     const hillW = 420*editorScale;
-    const bgKind = editorBiomeDecoKind(document.getElementById('editorBgSelect').value);
+    const bgKind = editorBiomeDecoKind(editorBg);
     const bgParallax = (bgKind === 'tree') ? 0 : 0.5;
     const hillOffset = ((editorScrollX*bgParallax*editorScale) % hillW + hillW) % hillW;
     editorCtx.fillStyle = c.hill;
     for(let hx = -hillOffset - hillW; hx < editorCanvas.width + hillW; hx += hillW){
       editorDrawBiomeDeco(bgKind, hx + hillW/2, EDITOR_GROUND_Y*editorScale + 30*editorScale, 180*editorScale, 90*editorScale);
+    }
+
+    // rzeczy charakterystyczne dla konkretnego biomu rozsiane po calym tle (jak w grze: cukierki/liscie/planety/rybki)
+    if(bgKind==='lollipop'){
+      const palette = ['#ff6fae','#9b5de5','#ffd166','#06d6a0','#4cc9f0','#ff8fab'];
+      const periodW = 1900*editorScale;
+      for(let i=0;i<16;i++){
+        const x0 = i*(periodW/16) + Math.sin(i*12.9)*70*editorScale;
+        const hx = ((x0 - editorScrollX*0.1*editorScale) % periodW + periodW) % periodW - 60*editorScale;
+        const cy = editorCanvas.height*(0.08 + ((i*0.6179)%1)*0.6);
+        editorCtx.save();
+        editorCtx.fillStyle = palette[i % palette.length];
+        editorCtx.beginPath(); editorCtx.ellipse(hx, cy, 10*editorScale, 7*editorScale, 0, 0, Math.PI*2); editorCtx.fill();
+        editorCtx.restore();
+      }
+    } else if(editorBg==='autumn'){
+      const palette = ['#d9534f','#e8871e','#f0c419','#a0522d','#c0392b','#e67e22'];
+      const periodW = 1900*editorScale;
+      for(let i=0;i<18;i++){
+        const x0 = i*(periodW/18) + Math.sin(i*7.3)*60*editorScale;
+        const hx = ((x0 - editorScrollX*0.15*editorScale) % periodW + periodW) % periodW - 60*editorScale;
+        const cy = editorCanvas.height*(0.05 + ((i*0.618)%1)*0.65);
+        const size = (7 + (i%4)*2.5)*editorScale;
+        editorCtx.save();
+        editorCtx.translate(hx, cy);
+        editorCtx.rotate(i*0.3);
+        editorCtx.fillStyle = palette[i % palette.length];
+        editorCtx.beginPath();
+        editorCtx.moveTo(0, -size*0.6);
+        editorCtx.quadraticCurveTo(size*0.5, -size*0.15, 0, size*0.6);
+        editorCtx.quadraticCurveTo(-size*0.5, -size*0.15, 0, -size*0.6);
+        editorCtx.closePath(); editorCtx.fill();
+        editorCtx.restore();
+      }
+    } else if(editorBg==='space'){
+      const planets = [
+        {fx:0.82, fy:0.16, r:46, color:'#d98fd1'}, {fx:0.15, fy:0.3, r:16, color:'#e07a3f'},
+        {fx:0.4, fy:0.1, r:11, color:'#5fb3d9'}, {fx:0.65, fy:0.42, r:20, color:'#9dd1ff'},
+        {fx:0.05, fy:0.08, r:8, color:'#ffd166'}
+      ];
+      for(const p of planets){
+        editorCtx.save();
+        editorCtx.fillStyle = p.color;
+        editorCtx.beginPath(); editorCtx.arc(editorCanvas.width*p.fx, editorCanvas.height*p.fy, p.r*editorScale, 0, Math.PI*2); editorCtx.fill();
+        editorCtx.restore();
+      }
+    }
+
+    // chmury (statyczne, rozlozone wg scrolla — tak jak w grze, tylko bez animacji bujania)
+    // pod woda zamiast chmur plyna rybki, w kosmosie nie ma ani jednych ani drugich
+    if(editorBg==='underwater'){
+      const fishPalette = ['#ffb347','#8ecae6','#ff6b6b','#c3f73a'];
+      const periodW = 900*editorScale;
+      for(let i=0;i<11;i++){
+        const hx = ((i*220*editorScale - editorScrollX*0.3*editorScale) % periodW + periodW) % periodW - 130*editorScale;
+        const fy = editorCanvas.height*0.08 + ((i*5)%4)*(editorCanvas.height*0.14);
+        const dir = i%2===0 ? 1 : -1;
+        editorCtx.save();
+        editorCtx.translate(hx, fy);
+        editorCtx.scale(dir, 1);
+        editorCtx.fillStyle = fishPalette[i % fishPalette.length];
+        editorCtx.beginPath(); editorCtx.ellipse(0, 0, 14*editorScale, 8*editorScale, 0, 0, Math.PI*2); editorCtx.fill();
+        editorCtx.beginPath();
+        editorCtx.moveTo(-13*editorScale, 0); editorCtx.lineTo(-22*editorScale, -7*editorScale); editorCtx.lineTo(-22*editorScale, 7*editorScale);
+        editorCtx.closePath(); editorCtx.fill();
+        editorCtx.restore();
+      }
+    } else if(editorBg!=='space'){
+      editorCtx.fillStyle = 'rgba(255,255,255,.9)';
+      const cloudW = 300*editorScale;
+      const cloudOffset = ((editorScrollX*0.3*editorScale) % cloudW + cloudW) % cloudW;
+      let cloudI = 0;
+      for(let cx = -cloudOffset - cloudW; cx < editorCanvas.width + cloudW; cx += cloudW){
+        const cy = editorCanvas.height*0.15 + (cloudI % 2) * 30*editorScale;
+        editorCtx.beginPath();
+        editorCtx.arc(cx, cy, 18*editorScale, 0, Math.PI*2);
+        editorCtx.arc(cx+20*editorScale, cy-8*editorScale, 14*editorScale, 0, Math.PI*2);
+        editorCtx.arc(cx+36*editorScale, cy, 18*editorScale, 0, Math.PI*2);
+        editorCtx.fill();
+        cloudI++;
+      }
     }
 
     // linia gruntu (poziom, na ktorym stoja bloki ziemi)
