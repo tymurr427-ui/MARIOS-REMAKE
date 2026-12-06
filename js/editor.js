@@ -455,6 +455,12 @@
         editorCtx.fillRect(ex, ey, el.w*editorScale, (editorCanvas.height-ey));
         editorCtx.fillStyle = '#e8cd8f';
         editorCtx.fillRect(ex, ey, el.w*editorScale, 4);
+      } else if(el.kind==='ground' && editorBg==='underwater'){
+        // dno morskie w podgladzie - piasek zamiast trawy, tak samo jak teraz w grze
+        editorCtx.fillStyle = '#9a8a5a';
+        editorCtx.fillRect(ex, ey, el.w*editorScale, (editorCanvas.height-ey));
+        editorCtx.fillStyle = '#c9b36a';
+        editorCtx.fillRect(ex, ey, el.w*editorScale, 4);
       } else if(el.kind==='ground'){
         editorCtx.fillStyle = '#8a5a2b';
         editorCtx.fillRect(ex, ey, el.w*editorScale, (editorCanvas.height-ey));

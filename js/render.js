@@ -259,6 +259,9 @@
       ctx.restore();
     }
 
+    // promienie swiatla z powierzchni - tylko biom podwodny, nadaje glebi zamiast plaskiego koloru
+    if(gfxQuality >= 1 && level.bg === 'underwater') drawLightRays();
+
     // dalekie dekoracje (gory/drzewa/palmy/itp. zalezne od biomu) - najwolniejsza warstwa parallaksy, z tylu za chmurami
     const decoKind = biomeDecoKind();
     if(decoKind === 'tree'){
@@ -327,6 +330,9 @@
         ctx.fill();
       }
     }
+
+    // bakielki unoszace sie z dna - tylko biom podwodny, rysowane na samym wierzchu (sa najblizej kamery)
+    if(gfxQuality >= 1 && level.bg === 'underwater') drawBubbles();
 
     // ULTRA: delikatna winieta po brzegach ekranu
     if(gfxQuality >= 3){
@@ -490,65 +496,159 @@
     }
   }
 
-  // variant: 0=okragla rybka (jak wczesniej), 1=pomaranczowa w paski (jak nemo), 2=fioletowa wydluzona
-  // z pletwa grzbietowa, 3=zolta pekata (jak fugu) - rozne ryby zamiast jednego powtarzajacego sie ksztaltu.
+  // variant: 0=srebrzysta rybka lawicowa, 1=pomaranczowa w paski (jak klaun), 2=fioletowy pyszczak
+  // z pletwa grzbietowa, 3=zolta rozdymka, 4=niebieski chirurg z zoltym akcentem - 5 rozpoznawalnych
+  // "gatunkow" zamiast jednej powtarzajacej sie polprzezroczystej plamy.
   // scale: mnoznik rozmiaru (dla roznorodnosci wielkosci rybek na ekranie, domyslnie 1).
   function drawFish(x, y, flip, variant, scale){
     const t = (timeAlive||0)*0.0025 + x*0.01;
     const wob = Math.sin(t*3)*3;
+    const swim = Math.sin(t*6)*0.22; // machanie ogonem/pletwa piersiowa - rybki plyna, nie tylko "buja sie"
     const fx = flip ? -1 : 1;
     const sc = scale || 1;
-    const v = variant % 4;
-    const colors = ['rgba(255,255,255,.6)', 'rgba(255,140,60,.9)', 'rgba(170,120,255,.8)', 'rgba(255,220,70,.85)'];
-    const bodyColor = colors[v];
+    const v = variant % 5;
+    const palettes = [
+      {body:'#9fb4c7', belly:'#eef4f8', fin:'#6d8599', dark:'#45586a'}, // srebrzysta
+      {body:'#ff7a1f', belly:'#fff3dd', fin:'#2a2a2a', dark:'#c75a10'}, // klaun
+      {body:'#8a5cff', belly:'#c9b3ff', fin:'#5a3bd1', dark:'#5e3fc9'}, // pyszczak
+      {body:'#ffd23f', belly:'#fff6cc', fin:'#e0a92b', dark:'#d1941f'}, // rozdymka
+      {body:'#2fb8c9', belly:'#dffcff', fin:'#ffd23f', dark:'#1d8c9a'}, // chirurg
+    ];
+    const pal = palettes[v];
     ctx.save();
     ctx.translate(x, y+wob);
     ctx.scale(fx*sc, sc);
 
-    const bodyRx = v===3 ? 13 : (v===2 ? 20 : 16);
-    const bodyRy = v===3 ? 12 : (v===2 ? 7 : 9);
-    const tailX = v===3 ? -10 : (v===2 ? -18 : -14);
-    const tailTipX = v===3 ? -18 : (v===2 ? -28 : -24);
+    const bodyRx = v===3 ? 13 : (v===2 ? 21 : v===4 ? 17 : 16);
+    const bodyRy = v===3 ? 12 : (v===2 ? 7.5 : v===4 ? 8.5 : 9);
+    const tailBaseX = -bodyRx*0.82;
+    const tailLen = v===3 ? 9 : 15;
 
-    // ogon
-    ctx.fillStyle = bodyColor;
+    // ogon - widelkowaty (dwa platy spotykajace sie w nacieciu), lekko machajacy w rytm plywania
+    ctx.save();
+    ctx.translate(tailBaseX, 0);
+    ctx.rotate(swim);
+    ctx.fillStyle = pal.fin;
     ctx.beginPath();
-    ctx.moveTo(tailX, 0); ctx.lineTo(tailTipX, -8); ctx.lineTo(tailTipX, 8); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(15,25,35,.4)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.moveTo(2, -1.5);
+    ctx.lineTo(-tailLen, -bodyRy*0.95);
+    ctx.lineTo(-tailLen*0.5, 0);
+    ctx.lineTo(-tailLen, bodyRy*0.95);
+    ctx.lineTo(2, 1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(10,20,30,.35)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
 
-    // korpus - cienkowany gradient + cienka ciemna obwodka, zeby wygladalo jak "normalna" ryba a nie plaska plama
-    const bodyGrad = ctx.createRadialGradient(-bodyRx*0.2, -bodyRy*0.3, 1, 0, 0, bodyRx*1.1);
-    bodyGrad.addColorStop(0, 'rgba(255,255,255,.35)');
-    bodyGrad.addColorStop(0.4, bodyColor);
-    bodyGrad.addColorStop(1, bodyColor);
+    // pletwa piersiowa (pod korpusem, macha w przeciwfazie do ogona)
+    ctx.save();
+    ctx.translate(bodyRx*0.1, bodyRy*0.55);
+    ctx.rotate(-swim*0.6 + 0.3);
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = pal.fin;
+    ctx.beginPath(); ctx.ellipse(0, 0, bodyRy*0.7, bodyRy*0.32, 0, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    // korpus - gradient + jasniejszy brzuch (zeby wygladalo jak "prawdziwa" ryba, nie plaska plama)
+    const bodyGrad = ctx.createRadialGradient(-bodyRx*0.25, -bodyRy*0.4, 1, 0, 0, bodyRx*1.15);
+    bodyGrad.addColorStop(0, 'rgba(255,255,255,.4)');
+    bodyGrad.addColorStop(0.45, pal.body);
+    bodyGrad.addColorStop(1, pal.dark);
     ctx.save();
     ctx.beginPath();
     ctx.ellipse(0, 0, bodyRx, bodyRy, 0, 0, Math.PI*2);
     ctx.clip();
     ctx.fillStyle = bodyGrad;
     ctx.fillRect(-bodyRx, -bodyRy, bodyRx*2, bodyRy*2);
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = pal.belly;
+    ctx.beginPath(); ctx.ellipse(0, bodyRy*0.45, bodyRx*0.85, bodyRy*0.6, 0, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha = 1;
     if(v === 1){
-      // paski na grzbiecie (jak nemo), przyciete do sylwetki ciala zeby nie wystawaly poza kontur
-      ctx.fillStyle = 'rgba(255,255,255,.85)';
-      ctx.fillRect(-8, -bodyRy, 4, bodyRy*2);
-      ctx.fillRect(1, -bodyRy, 4, bodyRy*2);
+      // paski klauna - czarno obwiedzione biale pasy, przyciete do sylwetki ciala
+      for(const sxp of [-bodyRx*0.45, bodyRx*0.15]){
+        ctx.fillStyle = '#1a1a1a'; ctx.fillRect(sxp-3.2, -bodyRy, 6.4, bodyRy*2);
+        ctx.fillStyle = '#fff'; ctx.fillRect(sxp-2, -bodyRy, 4, bodyRy*2);
+      }
+    } else if(v === 4){
+      // chirurg - cienkie pionowe prazkowanie
+      ctx.fillStyle = 'rgba(15,40,50,.35)';
+      for(let sxp=-bodyRx*0.6; sxp<bodyRx*0.7; sxp+=7) ctx.fillRect(sxp, -bodyRy, 2, bodyRy*2);
+    } else if(v === 3){
+      // rozdymka - male ciemne kropki (kolce)
+      ctx.fillStyle = 'rgba(120,80,10,.5)';
+      for(let i=0;i<9;i++){
+        const ang = i*0.75, rr = bodyRx*0.7;
+        ctx.beginPath(); ctx.arc(Math.cos(ang)*rr*0.6, Math.sin(ang)*rr*0.45, 1.1, 0, Math.PI*2); ctx.fill();
+      }
     }
     ctx.restore();
     ctx.beginPath();
     ctx.ellipse(0, 0, bodyRx, bodyRy, 0, 0, Math.PI*2);
-    ctx.strokeStyle = 'rgba(15,25,35,.4)';
+    ctx.strokeStyle = 'rgba(10,20,30,.4)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    if(v === 2){
+    if(v===2 || v===4){
       // pletwa grzbietowa
-      ctx.fillStyle = bodyColor;
-      ctx.beginPath(); ctx.moveTo(-2, -7); ctx.lineTo(4, -15); ctx.lineTo(8, -6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = pal.fin;
+      ctx.beginPath();
+      ctx.moveTo(-bodyRx*0.25, -bodyRy*0.85);
+      ctx.quadraticCurveTo(bodyRx*0.05, -bodyRy*2.1, bodyRx*0.42, -bodyRy*0.8);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(10,20,30,.3)'; ctx.lineWidth = 0.8; ctx.stroke();
     }
-    ctx.beginPath();
-    ctx.arc(v===3?6:8, -2, 2, 0, Math.PI*2);
-    ctx.fillStyle = 'rgba(20,30,40,.7)';
-    ctx.fill();
+    // skrzele (lekki luk z przodu)
+    ctx.strokeStyle = 'rgba(10,20,30,.3)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(bodyRx*0.55, 0, bodyRy*0.55, -Math.PI*0.4, Math.PI*0.4); ctx.stroke();
+    // oko - biale + czarna zrenica + polysk
+    const eyeX = v===3 ? bodyRx*0.55 : bodyRx*0.6, eyeR = v===3 ? 2.6 : 2.1;
+    ctx.beginPath(); ctx.fillStyle='#fff'; ctx.arc(eyeX, -bodyRy*0.12, eyeR, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.fillStyle='#161616'; ctx.arc(eyeX+0.6, -bodyRy*0.12, eyeR*0.55, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.fillStyle='rgba(255,255,255,.9)'; ctx.arc(eyeX-0.3, -bodyRy*0.3, eyeR*0.25, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  // bakielki unoszace sie w tle biomu podwodnego - petla w pionie, delikatny dryf w bok
+  function drawBubbles(){
+    const count = gfxQuality >= 2 ? 22 : 14;
+    for(let i=0;i<count;i++){
+      const seedX = (i*193) % (level.width+200) - 100;
+      const speed = 22 + (i%5)*7;
+      const cycle = H + 40;
+      const prog = (((timeAlive||0)*0.001*speed + i*71) % cycle);
+      const bx = seedX - camera.x*0.4 + Math.sin((timeAlive||0)*0.0015 + i)*10;
+      const by = H - prog;
+      const r = 2 + (i%4)*1.4;
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(220,245,255,.35)';
+      ctx.arc(bx, by, r, 0, Math.PI*2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(255,255,255,.4)';
+      ctx.lineWidth = 0.8;
+      ctx.arc(bx, by, r, 0, Math.PI*2);
+      ctx.stroke();
+    }
+  }
+  // promienie swiatla przebijajace sie z powierzchni - tylko biom podwodny
+  function drawLightRays(){
+    ctx.save();
+    ctx.globalAlpha = 0.10;
+    ctx.fillStyle = '#eaffff';
+    const rays = 5;
+    for(let i=0;i<rays;i++){
+      const bx = (i/rays)*W + Math.sin((timeAlive||0)*0.0006 + i)*30 - (camera.x*0.05)%W;
+      const topW = 50, botW = 140;
+      ctx.beginPath();
+      ctx.moveTo(bx-topW/2, 0);
+      ctx.lineTo(bx+topW/2, 0);
+      ctx.lineTo(bx+botW/2, H*0.85);
+      ctx.lineTo(bx-botW/2, H*0.85);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -674,6 +774,32 @@
             ctx.beginPath();
             ctx.ellipse(x+cx, p.y+18+((cx*7)%14), 5, 2, 0, 0, Math.PI*2);
             ctx.fill();
+          }
+        }
+      } else if(p.isGround && level.bg==='underwater'){
+        // dno morskie: piasek zamiast ziemi, bez trawy na wierzchu (ladowa zielen wygladala tu obco)
+        ctx.fillStyle = '#9a8a5a';
+        ctx.fillRect(x, p.y, p.w, H-p.y+10);
+        if(gfxQuality >= 1){
+          ctx.fillStyle = 'rgba(0,0,0,.12)';
+          for(let cx=10; cx<p.w; cx+=24){
+            const wx = p.x+cx;
+            const dy = 16 + ((wx*53)%38);
+            ctx.fillRect(x+cx, p.y+dy, 9, 3);
+          }
+          // muszelki/kamyczki rozsiane po dnie
+          ctx.fillStyle = 'rgba(255,255,255,.4)';
+          for(let cx=6; cx<p.w; cx+=19){
+            const wx = p.x+cx;
+            if((wx*31)%5===0) { ctx.beginPath(); ctx.arc(x+cx, p.y+9+((wx*17)%10), 1.6, 0, Math.PI*2); ctx.fill(); }
+          }
+        }
+        const teeth = jaggedTopEdge(x, p.y, p.w, 8, '#c9b36a');
+        if(gfxQuality >= 2){
+          ctx.fillStyle = 'rgba(255,255,255,.22)';
+          for(let i=0;i<teeth;i++){
+            const tx = x + (p.w*(i+0.5)/teeth);
+            if(i%2!==0) ctx.fillRect(tx-1, p.y-3, 2, 3);
           }
         }
       } else if(p.isGround){
