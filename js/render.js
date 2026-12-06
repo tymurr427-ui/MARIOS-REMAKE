@@ -245,8 +245,9 @@
       ctx.beginPath(); ctx.arc(W*0.82, H*0.16, 60, 0, Math.PI*2); ctx.fill();
       ctx.restore();
     }
-    // ULTRA: delikatne promienie slonca (obracajace sie powoli)
-    if(gfxQuality >= 3 && level.bg !== 'space' && level.bg !== 'underwater'){
+    // ULTRA: delikatne promienie slonca (obracajace sie powoli) - pomijamy dla nocy, bo nocne "slonce"
+    // z promieniami wygladalo absurdalnie (w nocy swieci ksiezyc, nie slonce - patrz drawMoon nizej)
+    if(gfxQuality >= 3 && level.bg !== 'space' && level.bg !== 'underwater' && level.bg !== 'night'){
       ctx.save();
       ctx.translate(W*0.82, H*0.16);
       ctx.rotate((timeAlive||0)*0.002);
@@ -282,7 +283,9 @@
       }
     }
 
-    if(level.bg !== 'underwater' && level.bg !== 'space'){
+    if(level.bg === 'night'){
+      drawMoon(W*0.82, H*0.16, 34);
+    } else if(level.bg !== 'underwater' && level.bg !== 'space'){
       ctx.fillStyle = bc.sun;
       ctx.beginPath(); ctx.arc(W*0.82, H*0.16, 34, 0, Math.PI*2); ctx.fill();
     }
@@ -607,6 +610,24 @@
     ctx.beginPath(); ctx.fillStyle='#fff'; ctx.arc(eyeX, -bodyRy*0.12, eyeR, 0, Math.PI*2); ctx.fill();
     ctx.beginPath(); ctx.fillStyle='#161616'; ctx.arc(eyeX+0.6, -bodyRy*0.12, eyeR*0.55, 0, Math.PI*2); ctx.fill();
     ctx.beginPath(); ctx.fillStyle='rgba(255,255,255,.9)'; ctx.arc(eyeX-0.3, -bodyRy*0.3, eyeR*0.25, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  // ksiezyc (zamiast "slonca" w biomie night - w nocy na niebie swieci ksiezyc, nie slonce)
+  function drawMoon(cx, cy, r){
+    ctx.save();
+    const g = ctx.createRadialGradient(cx-r*0.3, cy-r*0.3, 1, cx, cy, r*1.05);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.6, '#e4e9f5');
+    g.addColorStop(1, '#c7cfe0');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+    // kratery - nadaja faktury, zeby nie wygladal jak plaska kropka
+    ctx.fillStyle = 'rgba(150,160,180,.35)';
+    const craters = [[-0.35,-0.15,0.22],[0.18,0.32,0.16],[0.32,-0.22,0.12],[-0.08,0.1,0.1]];
+    for(const c of craters){
+      ctx.beginPath(); ctx.arc(cx+c[0]*r, cy+c[1]*r, c[2]*r, 0, Math.PI*2); ctx.fill();
+    }
     ctx.restore();
   }
 

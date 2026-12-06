@@ -328,8 +328,21 @@
       editorCtx.restore();
     }
 
-    // słońce (odpowiednik aureoli w grze, tylko dla orientacji wizualnej) - pomijane w kosmosie/pod woda, tak jak w grze
-    if(!noSun){
+    // slonce lub ksiezyc (odpowiednik aureoli w grze, tylko dla orientacji wizualnej) - pomijane w
+    // kosmosie/pod woda. W nocy swieci ksiezyc, nie slonce z promieniami - inaczej wygladalo absurdalnie.
+    if(editorBg==='night'){
+      editorCtx.save();
+      const mcx = editorCanvas.width*0.86, mcy = editorCanvas.height*0.13, mr = 26*editorScale;
+      const mg = editorCtx.createRadialGradient(mcx-mr*0.3, mcy-mr*0.3, 1, mcx, mcy, mr*1.05);
+      mg.addColorStop(0, '#ffffff'); mg.addColorStop(0.6, '#e4e9f5'); mg.addColorStop(1, '#c7cfe0');
+      editorCtx.fillStyle = mg;
+      editorCtx.beginPath(); editorCtx.arc(mcx, mcy, mr, 0, Math.PI*2); editorCtx.fill();
+      editorCtx.fillStyle = 'rgba(150,160,180,.35)';
+      for(const cr of [[-0.35,-0.15,0.22],[0.18,0.32,0.16],[0.32,-0.22,0.12],[-0.08,0.1,0.1]]){
+        editorCtx.beginPath(); editorCtx.arc(mcx+cr[0]*mr, mcy+cr[1]*mr, cr[2]*mr, 0, Math.PI*2); editorCtx.fill();
+      }
+      editorCtx.restore();
+    } else if(!noSun){
       editorCtx.save();
       editorCtx.globalAlpha = 0.5;
       editorCtx.fillStyle = c.sun || '#fff7c2';
@@ -339,14 +352,52 @@
       editorCtx.restore();
     }
 
-    // dekoracyjne tlo zalezne od biomu (gory/drzewa/palmy/itp. - tak jak w grze, nie maja zwiazku z realnym gruntem)
-    const hillW = 420*editorScale;
+    // dekoracyjne tlo zalezne od biomu (gory/drzewa/palmy/itp. - tak jak w grze, nie maja zwiazku z realnym gruntem).
+    // W grze to DWIE warstwy (dalsza wieksza+ciemniejsza, blizsza normalna) plus krzaki z przodu dla
+    // zwyklej trawiastej sceny (dzien/zmierzch/noc) - w edytorze byla tylko jedna warstwa, wiec te biomy
+    // wygladaly na puste/plaskie w porownaniu do gry.
     const bgKind = editorBiomeDecoKind(editorBg);
-    const bgParallax = (bgKind === 'tree') ? 0 : 0.5;
-    const hillOffset = ((editorScrollX*bgParallax*editorScale) % hillW + hillW) % hillW;
-    editorCtx.fillStyle = c.hill;
-    for(let hx = -hillOffset - hillW; hx < editorCanvas.width + hillW; hx += hillW){
-      editorDrawBiomeDeco(bgKind, hx + hillW/2, EDITOR_GROUND_Y*editorScale + 30*editorScale, 180*editorScale, 90*editorScale);
+    function editorShade(hex, percent){
+      const num = parseInt(hex.replace('#',''),16);
+      let r=(num>>16)+Math.round(255*percent/100), g=((num>>8)&0xff)+Math.round(255*percent/100), b=(num&0xff)+Math.round(255*percent/100);
+      r=Math.max(0,Math.min(255,r)); g=Math.max(0,Math.min(255,g)); b=Math.max(0,Math.min(255,b));
+      return 'rgb('+r+','+g+','+b+')';
+    }
+    if(bgKind === 'tree'){
+      const step = 110*editorScale, count = 16, period = step*count;
+      const treeOffset = ((editorScrollX*0.2*editorScale) % period + period) % period;
+      for(let i=0;i<count;i++){
+        const hx = ((i*step - treeOffset) % period + period) % period - step;
+        const big = i % 2 === 0;
+        editorCtx.fillStyle = big ? editorShade(c.hill, -16) : c.hill;
+        editorDrawBiomeDeco('tree', hx + step/2, EDITOR_GROUND_Y*editorScale + (big?25:30)*editorScale, (big?240:180)*editorScale, (big?135:90)*editorScale);
+      }
+    } else {
+      // dalsza, wieksza i ciemniejsza warstwa (wolniejsza parallaksa)
+      const farW = 600*editorScale;
+      const farOffset = ((editorScrollX*0.15*editorScale) % farW + farW) % farW;
+      editorCtx.fillStyle = editorShade(c.hill, -16);
+      for(let hx = -farOffset - farW; hx < editorCanvas.width + farW; hx += farW){
+        editorDrawBiomeDeco(bgKind, hx + farW/2, EDITOR_GROUND_Y*editorScale + 25*editorScale, 240*editorScale, 135*editorScale);
+      }
+      // blizsza warstwa (jak dawniej)
+      const hillW = 420*editorScale;
+      const hillOffset = ((editorScrollX*0.5*editorScale) % hillW + hillW) % hillW;
+      editorCtx.fillStyle = c.hill;
+      for(let hx = -hillOffset - hillW; hx < editorCanvas.width + hillW; hx += hillW){
+        editorDrawBiomeDeco(bgKind, hx + hillW/2, EDITOR_GROUND_Y*editorScale + 30*editorScale, 180*editorScale, 90*editorScale);
+      }
+      // bliskie krzaki - tylko dla zwyklej trawiastej sceny (dzien/zmierzch/noc), tak jak w grze
+      if(bgKind === 'round'){
+        editorCtx.fillStyle = editorShade(c.hill, -28);
+        const bushW = 170*editorScale;
+        const bushOffset = ((editorScrollX*0.75*editorScale) % bushW + bushW) % bushW;
+        for(let hx = -bushOffset - bushW; hx < editorCanvas.width + bushW; hx += bushW){
+          editorCtx.beginPath();
+          editorCtx.ellipse(hx + bushW/2, EDITOR_GROUND_Y*editorScale + 8*editorScale, 34*editorScale, 15*editorScale, 0, Math.PI, 0);
+          editorCtx.fill();
+        }
+      }
     }
 
     // rzeczy charakterystyczne dla konkretnego biomu rozsiane po calym tle (jak w grze: cukierki/liscie/planety/rybki)
