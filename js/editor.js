@@ -332,7 +332,7 @@
     // kosmosie/pod woda. W nocy swieci ksiezyc, nie slonce z promieniami - inaczej wygladalo absurdalnie.
     if(editorBg==='night'){
       editorCtx.save();
-      const mcx = editorCanvas.width*0.86, mcy = editorCanvas.height*0.13, mr = 26*editorScale;
+      const mcx = editorCanvas.width*0.86, mcy = editorCanvas.height*0.13, mr = 36*editorScale;
       const mg = editorCtx.createRadialGradient(mcx-mr*0.3, mcy-mr*0.3, 1, mcx, mcy, mr*1.05);
       mg.addColorStop(0, '#ffffff'); mg.addColorStop(0.6, '#e4e9f5'); mg.addColorStop(1, '#c7cfe0');
       editorCtx.fillStyle = mg;
@@ -343,11 +343,23 @@
       }
       editorCtx.restore();
     } else if(!noSun){
+      // Uwaga: wczesniej to slonce bylo rysowane z globalAlpha=0.5 wprost na niebie, wiec przy jasnych/
+      // pastelowych kolorach nieba (np. zwykly dzien) bladoZolty kolor slonca mieszal sie z blekitem i
+      // wychodzila brudna, szarawa plama zamiast wyraznego slonca. Teraz: pelna krycie + delikatna
+      // poswiata (jak w grze - sunGlow), zeby na kazdym tle bylo wyraznie widoczne.
+      const scx = editorCanvas.width*0.86, scy = editorCanvas.height*0.13, sr = 32*editorScale;
+      const sunColor = c.sun || '#fff7c2';
       editorCtx.save();
-      editorCtx.globalAlpha = 0.5;
-      editorCtx.fillStyle = c.sun || '#fff7c2';
+      editorCtx.globalAlpha = 0.4;
+      const glow = editorCtx.createRadialGradient(scx, scy, sr*0.2, scx, scy, sr*1.8);
+      glow.addColorStop(0, sunColor);
+      glow.addColorStop(1, 'rgba(255,255,255,0)');
+      editorCtx.fillStyle = glow;
+      editorCtx.beginPath(); editorCtx.arc(scx, scy, sr*1.8, 0, Math.PI*2); editorCtx.fill();
+      editorCtx.globalAlpha = 1;
+      editorCtx.fillStyle = sunColor;
       editorCtx.beginPath();
-      editorCtx.arc(editorCanvas.width*0.86, editorCanvas.height*0.13, 36, 0, Math.PI*2);
+      editorCtx.arc(scx, scy, sr, 0, Math.PI*2);
       editorCtx.fill();
       editorCtx.restore();
     }

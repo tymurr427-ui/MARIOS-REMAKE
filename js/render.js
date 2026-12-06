@@ -238,11 +238,12 @@
     if(gfxQuality >= 2 && level.bg !== 'space' && level.bg !== 'underwater'){
       ctx.save();
       ctx.globalAlpha = 0.35;
-      const sunGlow = ctx.createRadialGradient(W*0.82,H*0.16,10,W*0.82,H*0.16,60);
+      const glowR = level.bg==='night' ? 78 : 60;
+      const sunGlow = ctx.createRadialGradient(W*0.82,H*0.16,10,W*0.82,H*0.16,glowR);
       sunGlow.addColorStop(0, bc.sun);
       sunGlow.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = sunGlow;
-      ctx.beginPath(); ctx.arc(W*0.82, H*0.16, 60, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(W*0.82, H*0.16, glowR, 0, Math.PI*2); ctx.fill();
       ctx.restore();
     }
     // ULTRA: delikatne promienie slonca (obracajace sie powoli) - pomijamy dla nocy, bo nocne "slonce"
@@ -284,7 +285,7 @@
     }
 
     if(level.bg === 'night'){
-      drawMoon(W*0.82, H*0.16, 34);
+      drawMoon(W*0.82, H*0.16, 46);
     } else if(level.bg !== 'underwater' && level.bg !== 'space'){
       ctx.fillStyle = bc.sun;
       ctx.beginPath(); ctx.arc(W*0.82, H*0.16, 34, 0, Math.PI*2); ctx.fill();
