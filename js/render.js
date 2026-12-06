@@ -44,34 +44,56 @@
         ctx.fill();
       }
     } else if(kind==='palm'){
-      // pien zawsze brazowy, liscie zawsze zielone - zeby sylwetka czytelnie wygladala jak palma,
-      // niezaleznie od koloru nieba/piasku danego biomu. Wyzszy pien + dluzsze, obwisle liscie (bardziej jak prawdziwa palma).
+      // Pelniejsza, bardziej "realna" palma: wydma piasku pod spodem (zeby wygladalo ze palma stoi na
+      // piasku w tle, nie wisi w powietrzu), gruby u dolu i zwezajacy sie ku gorze pien z cieniowaniem
+      // (objetosc zamiast plaskiej kreski), liscie z gradientem + widoczna zylka i pierzastymi naciciami,
+      // kokosy u nasady korony. Pien zawsze brazowy, liscie zawsze zielone - sylwetka czytelna niezaleznie
+      // od koloru nieba danego biomu; sama wydma UZYWA koloru przekazanego z zewnatrz (bc.hill/shade),
+      // ktory dla plazy jest juz piaskowy (tan/zloty) - stad "piasek w tle" bez osobnej palety.
+      const duneColor = ctx.fillStyle;
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY+h*0.12, w*0.62, h*0.42, 0, Math.PI, 0);
+      ctx.fill();
+
       const th = h*1.6;
       const palmP0x=cx, palmP0y=baseY, palmP1x=cx-w*0.13, palmP1y=baseY-th*0.55, palmP2x=cx-w*0.06, palmP2y=baseY-th;
+      function palmBezierPt(t){
+        const mt=1-t;
+        return {
+          x: mt*mt*palmP0x + 2*mt*t*palmP1x + t*t*palmP2x,
+          y: mt*mt*palmP0y + 2*mt*t*palmP1y + t*t*palmP2y,
+          tx: 2*mt*(palmP1x-palmP0x) + 2*t*(palmP2x-palmP1x),
+          ty: 2*mt*(palmP1y-palmP0y) + 2*t*(palmP2y-palmP1y),
+        };
+      }
+      // pien jako wypelniony ksztalt (nie pojedyncza kreska) - szerszy u dolu (flara), waski u gory
+      const steps = 16, leftPts = [], rightPts = [];
+      for(let i=0;i<=steps;i++){
+        const t = i/steps, p = palmBezierPt(t);
+        const tl = Math.hypot(p.tx,p.ty) || 1, nx = -p.ty/tl, ny = p.tx/tl;
+        const hw = (1-t*0.45) * Math.max(4, w*0.1) / 2;
+        leftPts.push({x:p.x-nx*hw, y:p.y-ny*hw});
+        rightPts.push({x:p.x+nx*hw, y:p.y+ny*hw});
+      }
       ctx.save();
-      ctx.strokeStyle = '#6b4a2b';
-      ctx.lineWidth = Math.max(3, w*0.1);
-      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(palmP0x, palmP0y);
-      ctx.quadraticCurveTo(palmP1x, palmP1y, palmP2x, palmP2y);
-      ctx.stroke();
-      // sloje na pniu - teraz liczone dokladnie NA tej samej krzywej co pien (i prostopadle do niej),
-      // zamiast osobnym przyblizeniem, ktore zjezdzalo obok pnia i wygladalo jak oderwane krzywe kreski.
-      ctx.strokeStyle = 'rgba(0,0,0,.15)';
-      ctx.lineWidth = Math.max(1.5, w*0.03);
-      for(let t=0.2; t<0.9; t+=0.18){
-        const mt = 1-t;
-        const px = mt*mt*palmP0x + 2*mt*t*palmP1x + t*t*palmP2x;
-        const py = mt*mt*palmP0y + 2*mt*t*palmP1y + t*t*palmP2y;
-        const tx = 2*mt*(palmP1x-palmP0x) + 2*t*(palmP2x-palmP1x);
-        const ty = 2*mt*(palmP1y-palmP0y) + 2*t*(palmP2y-palmP1y);
-        const tl = Math.hypot(tx,ty) || 1, nx = -ty/tl, ny = tx/tl, rlen = w*0.05;
-        ctx.beginPath(); ctx.moveTo(px-nx*rlen, py-ny*rlen); ctx.lineTo(px+nx*rlen, py+ny*rlen); ctx.stroke();
+      ctx.moveTo(leftPts[0].x, leftPts[0].y);
+      for(const p of leftPts) ctx.lineTo(p.x, p.y);
+      for(let i=rightPts.length-1;i>=0;i--) ctx.lineTo(rightPts[i].x, rightPts[i].y);
+      ctx.closePath();
+      const trunkGrad = ctx.createLinearGradient(leftPts[0].x,0,rightPts[0].x,0);
+      trunkGrad.addColorStop(0,'#4a2f1a'); trunkGrad.addColorStop(0.45,'#6b4a2b'); trunkGrad.addColorStop(1,'#8a6239');
+      ctx.fillStyle = trunkGrad;
+      ctx.fill();
+      // sloje kory - proste odcinki w poprzek pnia (lewa-prawa krawedz), zamiast osobnego przyblizenia
+      ctx.strokeStyle = 'rgba(0,0,0,.22)';
+      ctx.lineWidth = Math.max(1, w*0.012);
+      for(let i=2;i<steps;i+=2){
+        ctx.beginPath(); ctx.moveTo(leftPts[i].x, leftPts[i].y); ctx.lineTo(rightPts[i].x, rightPts[i].y); ctx.stroke();
       }
       ctx.restore();
+
       const topX = cx - w*0.06, topY = baseY - th;
-      ctx.fillStyle = '#3f8f4a';
       // liscie pod roznymi katami (gorne bardziej pionowe, boczne dluzsze i obwisle) - naturalniejszy ksztalt niz symetryczna "gwiazdka"
       const fronds = [
         {deg:-152, len:0.95}, {deg:-118, len:1.05}, {deg:-90, len:1.1}, {deg:-62, len:1.05}, {deg:-28, len:0.95},
@@ -82,14 +104,36 @@
         ctx.save();
         ctx.translate(topX, topY);
         ctx.rotate(ang);
+        const frondGrad = ctx.createLinearGradient(0,0,len,0);
+        frondGrad.addColorStop(0, '#2e6b38'); frondGrad.addColorStop(1, '#5cb85c');
+        ctx.fillStyle = frondGrad;
         ctx.beginPath();
         ctx.moveTo(0,0);
         ctx.quadraticCurveTo(len*0.55, -len*0.1, len*0.88, len*0.22); // unosi sie, potem opada - naturalny obwis liscia
         ctx.quadraticCurveTo(len*0.5, len*0.04, 0, 0);
         ctx.closePath();
         ctx.fill();
+        // pierzaste naciecia + zylka srodkowa - zeby lisc czytal sie jako lisc palmy, nie gladka "lza"
+        ctx.strokeStyle = 'rgba(20,50,20,.35)';
+        ctx.lineWidth = Math.max(1, w*0.01);
+        for(let s=0.15; s<0.9; s+=0.14){
+          const mx = len*s, my = -len*0.4*s*(1-s)*1.1 - len*0.03;
+          ctx.beginPath(); ctx.moveTo(mx*0.8, my*0.3); ctx.lineTo(mx, my); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(20,50,20,.4)';
+        ctx.lineWidth = Math.max(1, w*0.014);
+        ctx.beginPath();
+        ctx.moveTo(0,0);
+        ctx.quadraticCurveTo(len*0.55, -len*0.1, len*0.85, len*0.18);
+        ctx.stroke();
         ctx.restore();
       }
+      // kokosy u nasady korony
+      ctx.fillStyle = '#5c3a21';
+      for(const co of [[-0.04,0.05],[0.03,0.07],[-0.01,0.1]]){
+        ctx.beginPath(); ctx.arc(topX+co[0]*w, topY+co[1]*h, w*0.045, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.fillStyle = duneColor; // przywroc kolor dla kolejnych elementow tej samej warstwy
     } else if(kind==='coral'){
       // kilka lagodnie falujacych wodorostow (zamiast postrzepionych kolcow) - kolor zawsze zielonkawy,
       // niezaleznie od ciemnej barwy biomu podwodnego (ta sama barwa robila z tego ledwo widoczne czarne kolce).

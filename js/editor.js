@@ -153,30 +153,50 @@
         editorCtx.fill();
       }
     } else if(kind==='palm'){
+      // Ta sama bardziej "realna" palma co w grze (render.js) - wydma piasku pod spodem, gruby u dolu
+      // i zwezajacy sie pien z cieniowaniem, liscie z gradientem+zylka+naciciami, kokosy.
+      const duneColor = editorCtx.fillStyle;
+      editorCtx.beginPath();
+      editorCtx.ellipse(cx, baseY+h*0.12, w*0.62, h*0.42, 0, Math.PI, 0);
+      editorCtx.fill();
+
       const th = h*1.6;
       const palmP0x=cx, palmP0y=baseY, palmP1x=cx-w*0.13, palmP1y=baseY-th*0.55, palmP2x=cx-w*0.06, palmP2y=baseY-th;
+      function editorPalmBezierPt(t){
+        const mt=1-t;
+        return {
+          x: mt*mt*palmP0x + 2*mt*t*palmP1x + t*t*palmP2x,
+          y: mt*mt*palmP0y + 2*mt*t*palmP1y + t*t*palmP2y,
+          tx: 2*mt*(palmP1x-palmP0x) + 2*t*(palmP2x-palmP1x),
+          ty: 2*mt*(palmP1y-palmP0y) + 2*t*(palmP2y-palmP1y),
+        };
+      }
+      const steps = 16, leftPts = [], rightPts = [];
+      for(let i=0;i<=steps;i++){
+        const t = i/steps, p = editorPalmBezierPt(t);
+        const tl = Math.hypot(p.tx,p.ty) || 1, nx = -p.ty/tl, ny = p.tx/tl;
+        const hw = (1-t*0.45) * Math.max(4, w*0.1) / 2;
+        leftPts.push({x:p.x-nx*hw, y:p.y-ny*hw});
+        rightPts.push({x:p.x+nx*hw, y:p.y+ny*hw});
+      }
       editorCtx.save();
-      editorCtx.strokeStyle = '#6b4a2b';
-      editorCtx.lineWidth = Math.max(3, w*0.1);
-      editorCtx.lineCap = 'round';
       editorCtx.beginPath();
-      editorCtx.moveTo(palmP0x, palmP0y);
-      editorCtx.quadraticCurveTo(palmP1x, palmP1y, palmP2x, palmP2y);
-      editorCtx.stroke();
-      editorCtx.strokeStyle = 'rgba(0,0,0,.15)';
-      editorCtx.lineWidth = Math.max(1.5, w*0.03);
-      for(let t=0.2; t<0.9; t+=0.18){
-        const mt = 1-t;
-        const px = mt*mt*palmP0x + 2*mt*t*palmP1x + t*t*palmP2x;
-        const py = mt*mt*palmP0y + 2*mt*t*palmP1y + t*t*palmP2y;
-        const tx = 2*mt*(palmP1x-palmP0x) + 2*t*(palmP2x-palmP1x);
-        const ty = 2*mt*(palmP1y-palmP0y) + 2*t*(palmP2y-palmP1y);
-        const tl = Math.hypot(tx,ty) || 1, nx = -ty/tl, ny = tx/tl, rlen = w*0.05;
-        editorCtx.beginPath(); editorCtx.moveTo(px-nx*rlen, py-ny*rlen); editorCtx.lineTo(px+nx*rlen, py+ny*rlen); editorCtx.stroke();
+      editorCtx.moveTo(leftPts[0].x, leftPts[0].y);
+      for(const p of leftPts) editorCtx.lineTo(p.x, p.y);
+      for(let i=rightPts.length-1;i>=0;i--) editorCtx.lineTo(rightPts[i].x, rightPts[i].y);
+      editorCtx.closePath();
+      const trunkGrad = editorCtx.createLinearGradient(leftPts[0].x,0,rightPts[0].x,0);
+      trunkGrad.addColorStop(0,'#4a2f1a'); trunkGrad.addColorStop(0.45,'#6b4a2b'); trunkGrad.addColorStop(1,'#8a6239');
+      editorCtx.fillStyle = trunkGrad;
+      editorCtx.fill();
+      editorCtx.strokeStyle = 'rgba(0,0,0,.22)';
+      editorCtx.lineWidth = Math.max(1, w*0.012);
+      for(let i=2;i<steps;i+=2){
+        editorCtx.beginPath(); editorCtx.moveTo(leftPts[i].x, leftPts[i].y); editorCtx.lineTo(rightPts[i].x, rightPts[i].y); editorCtx.stroke();
       }
       editorCtx.restore();
+
       const topX = cx - w*0.06, topY = baseY - th;
-      editorCtx.fillStyle = '#3f8f4a';
       const fronds = [
         {deg:-152, len:0.95}, {deg:-118, len:1.05}, {deg:-90, len:1.1}, {deg:-62, len:1.05}, {deg:-28, len:0.95},
         {deg:-135, len:0.8}, {deg:-45, len:0.8}
@@ -186,14 +206,34 @@
         editorCtx.save();
         editorCtx.translate(topX, topY);
         editorCtx.rotate(ang);
+        const frondGrad = editorCtx.createLinearGradient(0,0,len,0);
+        frondGrad.addColorStop(0, '#2e6b38'); frondGrad.addColorStop(1, '#5cb85c');
+        editorCtx.fillStyle = frondGrad;
         editorCtx.beginPath();
         editorCtx.moveTo(0,0);
         editorCtx.quadraticCurveTo(len*0.55, -len*0.1, len*0.88, len*0.22);
         editorCtx.quadraticCurveTo(len*0.5, len*0.04, 0, 0);
         editorCtx.closePath();
         editorCtx.fill();
+        editorCtx.strokeStyle = 'rgba(20,50,20,.35)';
+        editorCtx.lineWidth = Math.max(1, w*0.01);
+        for(let s=0.15; s<0.9; s+=0.14){
+          const mx = len*s, my = -len*0.4*s*(1-s)*1.1 - len*0.03;
+          editorCtx.beginPath(); editorCtx.moveTo(mx*0.8, my*0.3); editorCtx.lineTo(mx, my); editorCtx.stroke();
+        }
+        editorCtx.strokeStyle = 'rgba(20,50,20,.4)';
+        editorCtx.lineWidth = Math.max(1, w*0.014);
+        editorCtx.beginPath();
+        editorCtx.moveTo(0,0);
+        editorCtx.quadraticCurveTo(len*0.55, -len*0.1, len*0.85, len*0.18);
+        editorCtx.stroke();
         editorCtx.restore();
       }
+      editorCtx.fillStyle = '#5c3a21';
+      for(const co of [[-0.04,0.05],[0.03,0.07],[-0.01,0.1]]){
+        editorCtx.beginPath(); editorCtx.arc(topX+co[0]*w, topY+co[1]*h, w*0.045, 0, Math.PI*2); editorCtx.fill();
+      }
+      editorCtx.fillStyle = duneColor;
     } else if(kind==='coral'){
       const seaweedColors = ['#1f6f54','#2a8a68','#1a5c46'];
       for(let i=-1;i<=1;i++){
