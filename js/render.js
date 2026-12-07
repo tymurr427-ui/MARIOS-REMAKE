@@ -113,13 +113,7 @@
         ctx.quadraticCurveTo(len*0.5, len*0.04, 0, 0);
         ctx.closePath();
         ctx.fill();
-        // pierzaste naciecia + zylka srodkowa - zeby lisc czytal sie jako lisc palmy, nie gladka "lza"
-        ctx.strokeStyle = 'rgba(20,50,20,.35)';
-        ctx.lineWidth = Math.max(1, w*0.01);
-        for(let s=0.15; s<0.9; s+=0.14){
-          const mx = len*s, my = -len*0.4*s*(1-s)*1.1 - len*0.03;
-          ctx.beginPath(); ctx.moveTo(mx*0.8, my*0.3); ctx.lineTo(mx, my); ctx.stroke();
-        }
+        // zylka srodkowa (bez osobnych "nacięć" - te wygladaly jak rysy/kreski wystajace poza lisc)
         ctx.strokeStyle = 'rgba(20,50,20,.4)';
         ctx.lineWidth = Math.max(1, w*0.014);
         ctx.beginPath();

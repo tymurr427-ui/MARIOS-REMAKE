@@ -215,12 +215,7 @@
         editorCtx.quadraticCurveTo(len*0.5, len*0.04, 0, 0);
         editorCtx.closePath();
         editorCtx.fill();
-        editorCtx.strokeStyle = 'rgba(20,50,20,.35)';
-        editorCtx.lineWidth = Math.max(1, w*0.01);
-        for(let s=0.15; s<0.9; s+=0.14){
-          const mx = len*s, my = -len*0.4*s*(1-s)*1.1 - len*0.03;
-          editorCtx.beginPath(); editorCtx.moveTo(mx*0.8, my*0.3); editorCtx.lineTo(mx, my); editorCtx.stroke();
-        }
+        // zylka srodkowa (bez osobnych "nacięć" - te wygladaly jak rysy/kreski wystajace poza lisc)
         editorCtx.strokeStyle = 'rgba(20,50,20,.4)';
         editorCtx.lineWidth = Math.max(1, w*0.014);
         editorCtx.beginPath();
