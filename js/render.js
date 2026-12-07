@@ -1077,19 +1077,6 @@
   }
 
   let cachedCoinGradient = null;
-  // 5-ramienna gwiazdka wyrysowana wzgledem biezacego (0,0) po translate - uzywana 3x pod rzad
-  // (cien/highlight/wlasciwy ksztalt) do efektu wytloczenia na monecie.
-  function drawCoinStar(rOuter, rInner){
-    ctx.beginPath();
-    for(let i=0;i<10;i++){
-      const r = i%2===0 ? rOuter : rInner;
-      const a = -Math.PI/2 + i*Math.PI/5;
-      const px = Math.cos(a)*r, py = Math.sin(a)*r;
-      if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
-    }
-    ctx.closePath();
-  }
-
   function getCoinGradient(){
     if(!cachedCoinGradient){
       const grad = ctx.createRadialGradient(-3,-3,1,0,0,10);
@@ -1130,21 +1117,12 @@
       }
       if(gfxQuality >= 3) ctx.restore();
 
-      // wytloczona wewnetrzna obwodka (rant monety) + gwiazdka na srodku z efektem 3D (cien+highlight
-      // przesuniete wzgledem bazowego ksztaltu) - zamiast plaskiego zoltego kolka bez zadnego detalu
+      // wytloczona wewnetrzna obwodka (rant monety) - zamiast plaskiego zoltego kolka bez zadnego detalu
       if(gfxQuality >= 1){
         ctx.beginPath(); ctx.arc(0,0,7,0,Math.PI*2);
         ctx.strokeStyle = 'rgba(138,90,0,.55)'; ctx.lineWidth = 1.3; ctx.stroke();
         ctx.beginPath(); ctx.arc(0,0,7,0,Math.PI*2);
         ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 0.6; ctx.stroke();
-
-        ctx.save(); ctx.translate(0.7,0.7);
-        drawCoinStar(4.6,2.1); ctx.fillStyle='rgba(138,90,0,.5)'; ctx.fill();
-        ctx.restore();
-        ctx.save(); ctx.translate(-0.6,-0.6);
-        drawCoinStar(4.6,2.1); ctx.fillStyle='rgba(255,255,230,.65)'; ctx.fill();
-        ctx.restore();
-        drawCoinStar(4.6,2.1); ctx.fillStyle='#e8ac1f'; ctx.fill();
       }
 
       // HIGH+: iskierka
