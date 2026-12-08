@@ -692,17 +692,16 @@
       ctx.stroke();
     }
   }
-  // unoszacy sie piasek/kurz - tylko biom pustyni. Poprzednie proby rysowaly ksztalty z WYRAZNA,
-  // choc miekka, krawedzia (widac bylo gdzie "konczy sie" kolko) - stad wygladalo to jak plamy, nie
-  // mgla. Prawdziwa mgla nie ma zadnej wyczuwalnej krawedzi: uzywamy wiec faktycznego rozmycia canvasa
-  // (ctx.filter = blur) na duzych, nakladajacych sie ksztaltach, zamiast probowac to imitowac
-  // warstwami coraz mniejszych kolek.
+  // unoszacy sie piasek/kurz - tylko biom pustyni. Podejscie z ctx.filter='blur()' nie dalo sie
+  // zweryfikowac w srodowisku testowym (node-canvas go nie obsluguje) i w przegladarce wyszlo prawie
+  // niewidoczne - rozmycie rozprasza tez sile koloru, wiec przy niskiej bazowej przezroczystosci
+  // efekt zbladl do zera. Wracamy do prawdziwego gradientu radialnego (ctx.createRadialGradient) -
+  // to daje faktycznie plynne, bez zadnej wyczuwalnej krawedzi przejscie od koloru do przezroczystosci,
+  // da sie to zweryfikowac na oczy (dziala w node-canvas) i nie traci sily jak blur.
   function drawDesertDust(){
-    ctx.save();
-    ctx.filter = 'blur(28px)';
-    ctx.fillStyle = 'rgba(196,150,90,.22)';
     const count = gfxQuality >= 2 ? 5 : 3;
     const cycle = W + 500;
+    const R = 260;
     for(let i=0;i<count;i++){
       const seedY = 50 + (i*181) % Math.max(1, H-100);
       const speed = 6 + (i%3)*3;
@@ -710,11 +709,14 @@
       const prog = ((baseX + (timeAlive||0)*0.001*speed - camera.x*0.1) % cycle + cycle) % cycle;
       const dx = prog - 250;
       const dy = seedY + Math.sin((timeAlive||0)*0.0003 + i)*12;
-      ctx.beginPath(); ctx.ellipse(dx, dy, 220, 90, 0, 0, Math.PI*2); ctx.fill();
+      const g = ctx.createRadialGradient(dx, dy, 0, dx, dy, R);
+      g.addColorStop(0, 'rgba(214,172,112,.5)');
+      g.addColorStop(0.5, 'rgba(206,160,100,.22)');
+      g.addColorStop(1, 'rgba(196,150,90,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(dx, dy, R, R*0.55, 0, 0, Math.PI*2); ctx.fill();
     }
-    ctx.restore();
-    // bardzo lekki staly nalot na caly ekran, bez blur (tansze) - zeby mgla nigdy calkiem nie znikala
-    // miedzy platami z gory
+    // bardzo lekki staly nalot na caly ekran - zeby mgla nigdy calkiem nie znikala miedzy platami
     ctx.fillStyle = 'rgba(196,150,90,.05)';
     ctx.fillRect(0, 0, W, H);
   }
