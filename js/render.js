@@ -375,6 +375,7 @@
 
     // bakielki unoszace sie z dna - tylko biom podwodny, rysowane na samym wierzchu (sa najblizej kamery)
     if(gfxQuality >= 1 && level.bg === 'underwater') drawBubbles();
+    if(gfxQuality >= 1 && level.bg === 'desert') drawDesertDust();
 
     // ULTRA: delikatna winieta po brzegach ekranu
     if(gfxQuality >= 3){
@@ -690,6 +691,23 @@
       ctx.lineWidth = 0.8;
       ctx.arc(bx, by, r, 0, Math.PI*2);
       ctx.stroke();
+    }
+  }
+  // unoszacy sie piasek/kurz - tylko biom pustyni. Bez gradientow (drogie, liczone co klatke) -
+  // sam plaski, polprzezroczysty ksztalt wystarcza i jest tani w rysowaniu.
+  function drawDesertDust(){
+    const count = gfxQuality >= 2 ? 26 : 16;
+    for(let i=0;i<count;i++){
+      const seedY = 20 + (i*53) % (H-40);
+      const speed = 30 + (i%6)*12;
+      const cycle = W + 160;
+      const prog = (((timeAlive||0)*0.001*speed + i*97 - camera.x*0.15) % cycle + cycle) % cycle;
+      const dx = prog - 80;
+      const dy = seedY + Math.sin((timeAlive||0)*0.001 + i)*14;
+      const len = 7 + (i%4)*4;
+      const alpha = 0.14 + (i%3)*0.09;
+      ctx.fillStyle = `rgba(173,122,58,${alpha})`;
+      ctx.beginPath(); ctx.ellipse(dx, dy, len, 2, -0.15, 0, Math.PI*2); ctx.fill();
     }
   }
   // promienie swiatla przebijajace sie z powierzchni - tylko biom podwodny
