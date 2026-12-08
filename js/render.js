@@ -1340,12 +1340,18 @@
         ctx.fillStyle = 'rgba(255,255,255,.4)';
         for(const dx2 of [7, c.w-7]) for(const dy2 of [7, c.h-7]){ ctx.beginPath(); ctx.arc(x+dx2, c.y+dy2, 1.6, 0, Math.PI*2); ctx.fill(); }
       }
+      // Kolce licznone tak, zeby ZAWSZE dokladnie wypelnialy szerokosc bloku (bez wystawania poza
+      // krawedzie) - stary staly krok co 14px zostawial resztke z dzielenia, ktora wystawala poza
+      // prawa (a przy zaokragleniach i lewa) krawedz bloku.
       ctx.fillStyle = '#4a4e54';
-      for(let i=0;i<c.w;i+=14){
+      const toothCount = Math.max(1, Math.round(c.w/14));
+      const toothW = c.w/toothCount;
+      for(let i=0;i<toothCount;i++){
+        const tx = x + i*toothW;
         ctx.beginPath();
-        ctx.moveTo(x+i, c.y+c.h);
-        ctx.lineTo(x+i+7, c.y+c.h+12);
-        ctx.lineTo(x+i+14, c.y+c.h);
+        ctx.moveTo(tx, c.y+c.h);
+        ctx.lineTo(tx+toothW/2, c.y+c.h+12);
+        ctx.lineTo(tx+toothW, c.y+c.h);
         ctx.fill();
       }
       // pyl przy uderzeniu blisko najnizszego punktu
