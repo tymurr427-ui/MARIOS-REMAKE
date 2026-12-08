@@ -42,6 +42,9 @@ var overridesReadyPromise = Promise.resolve();
       drawPlayer();
     }
     ctx.restore();
+    // kurz/piasek pustyni RYSOWANY NA WIERZCHU calej mapy (nad gruntem/graczem/wrogami), jak
+    // przewiewana burza piaskowa w powietrzu nad plansza - nie jako element dalekiego tla za gora.
+    if(gfxQuality >= 1 && level.bg === 'desert') drawDesertDust();
   }
 
   // ---------- LIMIT FPS + LICZNIK ----------

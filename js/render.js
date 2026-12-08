@@ -375,7 +375,6 @@
 
     // bakielki unoszace sie z dna - tylko biom podwodny, rysowane na samym wierzchu (sa najblizej kamery)
     if(gfxQuality >= 1 && level.bg === 'underwater') drawBubbles();
-    if(gfxQuality >= 1 && level.bg === 'desert') drawDesertDust();
 
     // ULTRA: delikatna winieta po brzegach ekranu
     if(gfxQuality >= 3){
