@@ -692,30 +692,31 @@
       ctx.stroke();
     }
   }
-  // unoszacy sie piasek/kurz - tylko biom pustyni. Dwie poprzednie proby (cienkie smugi, potem male
-  // kolka) dalej czytaly sie jako pojedyncze kreski/kropki. Tym razem to NAPRAWDE ciagla mgla:
-  // (1) staly, bardzo delikatny nalot na CALY ekran (nigdy nie znika), plus (2) kilka duzych,
-  // nakladajacych sie miekkich platow rozstawionych rownomiernie tak, zeby zawsze pokrywaly caly
-  // ekran bez przerw - stad wyglada jak plynaca mgla piaskowa, a nie jak zbior osobnych punktow.
+  // unoszacy sie piasek/kurz - tylko biom pustyni. Poprzednie proby rysowaly ksztalty z WYRAZNA,
+  // choc miekka, krawedzia (widac bylo gdzie "konczy sie" kolko) - stad wygladalo to jak plamy, nie
+  // mgla. Prawdziwa mgla nie ma zadnej wyczuwalnej krawedzi: uzywamy wiec faktycznego rozmycia canvasa
+  // (ctx.filter = blur) na duzych, nakladajacych sie ksztaltach, zamiast probowac to imitowac
+  // warstwami coraz mniejszych kolek.
   function drawDesertDust(){
-    ctx.fillStyle = 'rgba(196,150,90,.06)';
-    ctx.fillRect(0, 0, W, H);
-
-    const count = gfxQuality >= 2 ? 6 : 4;
-    const cycle = W + 400;
-    const patchW = 320, patchH = 150;
+    ctx.save();
+    ctx.filter = 'blur(28px)';
+    ctx.fillStyle = 'rgba(196,150,90,.22)';
+    const count = gfxQuality >= 2 ? 5 : 3;
+    const cycle = W + 500;
     for(let i=0;i<count;i++){
-      const seedY = 40 + (i*151) % Math.max(1, H-80);
-      const speed = 7 + (i%3)*4;
+      const seedY = 50 + (i*181) % Math.max(1, H-100);
+      const speed = 6 + (i%3)*3;
       const baseX = i*(cycle/count);
       const prog = ((baseX + (timeAlive||0)*0.001*speed - camera.x*0.1) % cycle + cycle) % cycle;
-      const dx = prog - 200;
-      const dy = seedY + Math.sin((timeAlive||0)*0.0003 + i)*10;
-      ctx.fillStyle = 'rgba(196,150,90,.055)';
-      ctx.beginPath(); ctx.ellipse(dx, dy, patchW, patchH, 0, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = 'rgba(214,172,112,.06)';
-      ctx.beginPath(); ctx.ellipse(dx, dy, patchW*0.55, patchH*0.55, 0, 0, Math.PI*2); ctx.fill();
+      const dx = prog - 250;
+      const dy = seedY + Math.sin((timeAlive||0)*0.0003 + i)*12;
+      ctx.beginPath(); ctx.ellipse(dx, dy, 220, 90, 0, 0, Math.PI*2); ctx.fill();
     }
+    ctx.restore();
+    // bardzo lekki staly nalot na caly ekran, bez blur (tansze) - zeby mgla nigdy calkiem nie znikala
+    // miedzy platami z gory
+    ctx.fillStyle = 'rgba(196,150,90,.05)';
+    ctx.fillRect(0, 0, W, H);
   }
   // promienie swiatla przebijajace sie z powierzchni - tylko biom podwodny
   function drawLightRays(){
