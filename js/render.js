@@ -675,10 +675,12 @@
     const count = gfxQuality >= 2 ? 22 : 14;
     for(let i=0;i<count;i++){
       const seedX = (i*193) % (level.width+200) - 100;
-      const speed = 22 + (i%5)*7;
+      const speed = 22 + (i%5)*7; // px/s
       const cycle = H + 40;
-      const prog = (((timeAlive||0)*0.001*speed + i*71) % cycle);
-      const bx = seedX - camera.x*0.4 + Math.sin((timeAlive||0)*0.0015 + i)*10;
+      // timeAlive to licznik klatek fizyki (60/s), nie ms - ten sam blad co w drawDesertDust (patrz
+      // komentarz tam): dzielimy przez 60 zeby dostac sekundy, inaczej babelki prawie sie nie unosza.
+      const prog = (((timeAlive||0)/60*speed + i*71) % cycle);
+      const bx = seedX - camera.x*0.4 + Math.sin((timeAlive||0)/60*0.9 + i)*10;
       const by = H - prog;
       const r = 2 + (i%4)*1.4;
       ctx.beginPath();
@@ -704,11 +706,15 @@
     const R = 260;
     for(let i=0;i<count;i++){
       const seedY = 50 + (i*181) % Math.max(1, H-100);
-      const speed = 6 + (i%3)*3;
+      const speed = 18 + (i%3)*10; // px/s
       const baseX = i*(cycle/count);
-      const prog = ((baseX + (timeAlive||0)*0.001*speed - camera.x*0.1) % cycle + cycle) % cycle;
+      // timeAlive to LICZNIK KLATEK FIZYKI (60/s), nie milisekundy - dzielimy przez 60 zeby dostac
+      // sekundy. Wczesniej mnozylem go jak ms (*0.001), co przy liczniku klatek dawalo ruch ~60x za
+      // wolny (praktycznie niewidoczny) - "wiatr" w ogole sie nie przesuwal, a cala mgla tylko biernie
+      // jechala z kamera (-camera.x*0.1) gdy gracz szedl, wiec w miejscu stojac mgla stala w miejscu.
+      const prog = ((baseX + (timeAlive||0)/60*speed - camera.x*0.1) % cycle + cycle) % cycle;
       const dx = prog - 250;
-      const dy = seedY + Math.sin((timeAlive||0)*0.0003 + i)*12;
+      const dy = seedY + Math.sin((timeAlive||0)/60*0.3 + i)*12;
       const g = ctx.createRadialGradient(dx, dy, 0, dx, dy, R);
       g.addColorStop(0, 'rgba(214,172,112,.5)');
       g.addColorStop(0.5, 'rgba(206,160,100,.22)');

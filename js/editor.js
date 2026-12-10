@@ -837,6 +837,28 @@
       editorCtx.moveTo(fx+2, fy+4); editorCtx.lineTo(fx+16, fy+10); editorCtx.lineTo(fx+2, fy+16);
       editorCtx.fill();
     }
+
+    // mgla piaskowa w podgladzie edytora dla biomu pustynia - DOKLADNIE ten sam efekt co w grze
+    // (render.js: drawDesertDust), rysowany na samym wierzchu (po wszystkich elementach), zeby
+    // widac go bylo juz w edytorze, nie tylko po wgraniu poziomu do gry.
+    if(editorBg === 'desert'){
+      const count = 5, cycle = editorCanvas.width + 400;
+      const R = 170;
+      for(let i=0;i<count;i++){
+        const seedY = 30 + (i*131) % Math.max(1, editorCanvas.height-60);
+        const baseX = i*(cycle/count);
+        const dx = ((baseX - editorScrollX*0.1*editorScale) % cycle + cycle) % cycle - 200;
+        const dy = seedY;
+        const g = editorCtx.createRadialGradient(dx, dy, 0, dx, dy, R);
+        g.addColorStop(0, 'rgba(214,172,112,.5)');
+        g.addColorStop(0.5, 'rgba(206,160,100,.22)');
+        g.addColorStop(1, 'rgba(196,150,90,0)');
+        editorCtx.fillStyle = g;
+        editorCtx.beginPath(); editorCtx.ellipse(dx, dy, R, R*0.55, 0, 0, Math.PI*2); editorCtx.fill();
+      }
+      editorCtx.fillStyle = 'rgba(196,150,90,.05)';
+      editorCtx.fillRect(0, 0, editorCanvas.width, editorCanvas.height);
+    }
   }
 
   // ---------- AUTOZAPIS SZKICU (przetrwa zamkniecie przegladarki) ----------
