@@ -492,10 +492,39 @@
   }
 
   // Biom "space": zamiast chmur i slonca, w tle widac rozne planety (niektore z pierscieniem).
-  function drawPlanet(cx, cy, r, color, ring){
+  // style: 'plain' (domyslny, jak dawniej) | 'banded' (gazowy olbrzym w poziome pasy) |
+  // 'cratered' (skalisty ksiezyc z kraterami) | 'spot' (duza plama jak Wielka Czerwona Plama) -
+  // bez tego kazda planeta byla po prostu plaskim kolkiem w innym kolorze i mimo roznych kolorow/
+  // rozmiarow/pierscieni wszystkie "czytaly sie" jako ten sam jeden typ obiektu.
+  function drawPlanet(cx, cy, r, color, ring, style){
     ctx.save();
     ctx.fillStyle = color;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+
+    if(style === 'banded'){
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.clip();
+      ctx.fillStyle = 'rgba(255,255,255,.16)';
+      for(let by=-r; by<r; by+=r*0.42) ctx.fillRect(cx-r, cy+by, r*2, r*0.2);
+      ctx.fillStyle = 'rgba(0,0,0,.13)';
+      for(let by=-r*0.78; by<r; by+=r*0.42) ctx.fillRect(cx-r, cy+by, r*2, r*0.14);
+      ctx.restore();
+    } else if(style === 'cratered'){
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.clip();
+      ctx.fillStyle = 'rgba(0,0,0,.22)';
+      for(const c of [[-0.32,-0.22,0.26],[0.28,0.08,0.20],[-0.05,0.38,0.16],[0.32,-0.38,0.13]]){
+        ctx.beginPath(); ctx.arc(cx+c[0]*r, cy+c[1]*r, c[2]*r, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.restore();
+    } else if(style === 'spot'){
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.clip();
+      ctx.fillStyle = 'rgba(255,255,255,.28)';
+      ctx.beginPath(); ctx.ellipse(cx-r*0.18, cy+r*0.2, r*0.4, r*0.22, 0.3, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+
     // cien polkuli, zeby wygladala jak kula a nie plaskie kolko
     ctx.save();
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.clip();
@@ -512,21 +541,21 @@
   function drawPlanetScatter(){
     // Duza planeta w miejscu, gdzie w innych biomach jest slonce (W*0.82, H*0.16) - stala pozycja na ekranie,
     // nie przesuwa sie z parallaksa, zeby zawsze byla widoczna jako "glowna" planeta sceny.
-    drawPlanet(W*0.82, H*0.16, 46, '#d98fd1', 'rgba(255,255,255,.3)');
+    drawPlanet(W*0.82, H*0.16, 46, '#d98fd1', 'rgba(255,255,255,.3)', 'banded');
     const planets = [
-      {r:30, color:'#e07a3f', ring:null},
-      {r:22, color:'#5fb3d9', ring:'rgba(255,255,255,.4)'},
-      {r:16, color:'#c45b8f', ring:null},
-      {r:26, color:'#8fd19e', ring:'rgba(200,200,255,.35)'},
-      {r:14, color:'#e8c15a', ring:null},
-      {r:20, color:'#7a6fe0', ring:'rgba(255,230,180,.4)'},
-      {r:12, color:'#e0a9e8', ring:null},
-      {r:18, color:'#4f9d8a', ring:null},
-      {r:24, color:'#d9533f', ring:'rgba(255,255,255,.3)'},
-      {r:13, color:'#5ec2a0', ring:null},
-      {r:17, color:'#c98fe0', ring:'rgba(255,255,255,.3)'},
-      {r:10, color:'#f0b23f', ring:null},
-      {r:15, color:'#6fa8e0', ring:'rgba(255,230,180,.3)'},
+      {r:30, color:'#e07a3f', ring:null, style:'cratered'},
+      {r:22, color:'#5fb3d9', ring:'rgba(255,255,255,.4)', style:'banded'},
+      {r:16, color:'#c45b8f', ring:null, style:'plain'},
+      {r:26, color:'#8fd19e', ring:'rgba(200,200,255,.35)', style:'spot'},
+      {r:14, color:'#e8c15a', ring:null, style:'cratered'},
+      {r:20, color:'#7a6fe0', ring:'rgba(255,230,180,.4)', style:'banded'},
+      {r:12, color:'#e0a9e8', ring:null, style:'cratered'},
+      {r:18, color:'#4f9d8a', ring:null, style:'spot'},
+      {r:24, color:'#d9533f', ring:'rgba(255,255,255,.3)', style:'banded'},
+      {r:13, color:'#5ec2a0', ring:null, style:'plain'},
+      {r:17, color:'#c98fe0', ring:'rgba(255,255,255,.3)', style:'cratered'},
+      {r:10, color:'#f0b23f', ring:null, style:'plain'},
+      {r:15, color:'#6fa8e0', ring:'rgba(255,230,180,.3)', style:'spot'},
     ];
     const periodW = 2200;
     for(let i=0;i<planets.length;i++){
@@ -534,7 +563,7 @@
       const x0 = i*(periodW/planets.length) + Math.sin(i*5.1)*80;
       const hx = ((x0 - camera.x*0.08) % periodW + periodW) % periodW - 60;
       const fy = 0.08 + ((i*0.618) % 1) * 0.72;
-      drawPlanet(hx, H*fy, p.r, p.color, p.ring);
+      drawPlanet(hx, H*fy, p.r, p.color, p.ring, p.style);
     }
   }
 
